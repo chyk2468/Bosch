@@ -1,4 +1,7 @@
 window_size: 5m
+# careful   = needs 2+ windows: 61% of failures caught, 0.93 false alarms/day (static rule: 100%, 1.48/day)
+# catch_all = one-window bursts count too: 100% caught, 1.79 false alarms/day
+sensitivity: careful
 min_log_lines: 20          # below this a window is suppressed_low_volume
 baseline:
   mode: seasonal           # seasonal (hour-of-day) | trailing (previous 12 windows)
