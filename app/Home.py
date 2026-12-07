@@ -28,12 +28,16 @@ head = q(f"""SELECT count(*) AS lines, count(DISTINCT service) AS services,
                     count(DISTINCT template_id) AS templates, min(ts) AS first, max(ts) AS last,
                     count(*) FILTER (is_error) AS errors FROM {EVENTS}""").iloc[0]
 c = st.columns(5)
-c[0].metric("Log lines", f"{head.lines:,}")
-c[1].metric("Services", int(head.services))
-c[2].metric("Templates (Drain3)", f"{head.templates:,}")
-c[3].metric("Error lines", f"{head.errors:,}")
-c[4].metric("Time span", f"{(head['last'] - head['first']).days} days")
-st.caption(f"{head['first']} → {head['last']} (UTC)")
+c[0].metric("Log lines", f"{head.lines / 1e6:.2f} M", help=f"{head.lines:,}")
+c[1].metric("Parts", int(head.services))
+c[2].metric("Message types", f"{head.templates:,}")
+c[3].metric("Error lines", f"{head.errors / 1e6:.2f} M", help=f"{head.errors:,}")
+c[4].metric("Days", f"{(head['last'] - head['first']).days}")
+import pandas as pd
+
+_utc = lambda t: pd.Timestamp(t).tz_convert("UTC") if pd.Timestamp(t).tzinfo else pd.Timestamp(t)
+st.caption(f"{_utc(head['first']):%d %b %Y %H:%M} → {_utc(head['last']):%d %b %Y %H:%M} UTC · "
+           "a supercomputer's diary (BGL, Loghub)")
 
 left, right = st.columns(2)
 by_svc = q(f"SELECT service, level, count(*) AS n FROM {EVENTS} GROUP BY ALL ORDER BY n DESC")

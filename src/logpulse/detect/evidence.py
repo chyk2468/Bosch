@@ -65,8 +65,8 @@ def build_evidence(con, an: pd.DataFrame, new_templates: pd.DataFrame, train_end
 
         # 1. the number that fired
         exp = f"{r.expected:.4g}" if r.expected else "≈0"
-        txt = (f"{r.service}: {r.metric} was {r.observed:.4g} vs normal {exp} for this hour "
-               f"({r.delta_pct:+.0f}%) between {r.start:%Y-%m-%d %H:%M} and {r.end:%H:%M} UTC, "
+        txt = (f"{r.service}: {r.metric} was {r.observed:.4g} vs normal {exp} for this hour " +
+               (f"({r.delta_pct:+.0f}%) " if r.expected else "") + f"between {r.start:%Y-%m-%d %H:%M} and {r.end:%H:%M} UTC, "
                f"lasting {r.persistence_windows} five-minute windows. Detectors: {', '.join(r.detectors)}. "
                f"Signal: {r.signal_type}, score {r.score:.2f}.")
         eid = _eid(r.anomaly_id, "metric_delta", r.start)
