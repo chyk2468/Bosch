@@ -120,6 +120,8 @@ def pick_top(n: int) -> list[str]:
 
 
 def main() -> None:
+    import sys
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows console is cp1252
     ap = argparse.ArgumentParser()
     ap.add_argument("--top", type=int, default=10)
     ap.add_argument("--id", default=None, help="investigate one anomaly id")

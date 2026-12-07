@@ -63,7 +63,16 @@ def cached_completion(model: str | None = None, messages: list | None = None, to
         raise RuntimeError("no API key for " + model + " in .env and no cached answer")
     import litellm  # imported lazily: slow to import and not needed for cached runs
 
-    resp = litellm.completion(model=model, messages=messages, tools=tools, temperature=temperature, **kw)
+    import time
+
+    for attempt in range(6):  # free tiers (e.g. Groq) rate-limit per minute: wait and retry
+        try:
+            resp = litellm.completion(model=model, messages=messages, tools=tools, temperature=temperature, **kw)
+            break
+        except litellm.RateLimitError:
+            if attempt == 5:
+                raise
+            time.sleep(15 * (attempt + 1))
     msg = resp.choices[0].message
     data = {"choices": [{"message": _plain_msg(msg)}], "model": model,
             "usage": getattr(resp, "usage", None) and dict(resp.usage)}
