@@ -21,5 +21,14 @@ switch ($Step) {
     'day1'     { foreach ($s in 'parse','metrics','judge','detect','agent','eval','summary') { & $PSCommandPath $s } }
     'app'      { uv run streamlit run app/Home.py }
     'test'     { uv run pytest -q }
+    'spark-clean'   { uv run python clean_spark.py; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
+    'spark-short'   { uv run python shorten_messages.py; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
+    'spark-label'   { & $py 'logpulse.spark.label' }
+    'spark-detect'  { & $py 'logpulse.spark.detect' }
+    'spark-agent'   { & $py 'logpulse.spark.agent' }
+    'spark-patterns' { & $py 'logpulse.spark.patterns' }
+    'spark-summary' { & $py 'logpulse.spark.summary' }
+    'spark'    { foreach ($s in 'spark-clean','spark-short','spark-label','spark-detect','spark-agent','spark-patterns','spark-summary') { & $PSCommandPath $s } }
+    'spark-app'     { uv run streamlit run spark_app/app.py --server.port 8502 }
     default    { Write-Error "unknown step: $Step" }
 }

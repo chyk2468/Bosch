@@ -1,0 +1,159 @@
+{
+  "restart": [
+    {
+      "restarted": false,
+      "jobs": 102,
+      "failed": 3.0
+    },
+    {
+      "restarted": true,
+      "jobs": 75,
+      "failed": 55.0
+    }
+  ],
+  "restart_timing": {
+    "failed_restarted": 55.0,
+    "restart_before_failure": 42.0,
+    "median_min_before": 4.675000000000001
+  },
+  "silent_restart": {
+    "silent_failed": 19.0,
+    "restart_before_failure": 16.0,
+    "median_min_before": 3.5083333333333333
+  },
+  "scripts": [
+    {
+      "script": "pnmf4.py",
+      "jobs": 55,
+      "failed": 47
+    },
+    {
+      "script": "pnmf_dblp.py",
+      "jobs": 2,
+      "failed": 2
+    },
+    {
+      "script": "IPLoM.py",
+      "jobs": 2,
+      "failed": 0
+    },
+    {
+      "script": "pnmf_amz.py",
+      "jobs": 1,
+      "failed": 1
+    },
+    {
+      "script": "pnmf.py",
+      "jobs": 1,
+      "failed": 1
+    }
+  ],
+  "job_size": [
+    {
+      "grp": "Failed, no warning",
+      "jobs": 19,
+      "median_min": 20.0,
+      "median_lines": 755.0
+    },
+    {
+      "grp": "Failed, warned",
+      "jobs": 39,
+      "median_min": 45.0,
+      "median_lines": 36259.0
+    },
+    {
+      "grp": "Succeeded",
+      "jobs": 119,
+      "median_min": 25.0,
+      "median_lines": 37053.0
+    },
+    {
+      "grp": "Unknown",
+      "jobs": 17,
+      "median_min": 15.0,
+      "median_lines": 383.0
+    }
+  ],
+  "memory_kills": {
+    "kills": 106.0,
+    "jobs": 22.0,
+    "used_gb": 28.0,
+    "limit_gb": 22.0
+  },
+  "memory_kill_jobs": {
+    "jobs": 22,
+    "failed": 22
+  },
+  "hosts": [
+    {
+      "host": "mesos-master-1",
+      "problem_lines": 574,
+      "jobs": 28
+    },
+    {
+      "host": "mesos-slave-27",
+      "problem_lines": 372,
+      "jobs": 26
+    },
+    {
+      "host": "mesos-master-2",
+      "problem_lines": 371,
+      "jobs": 22
+    },
+    {
+      "host": "mesos-slave-13",
+      "problem_lines": 359,
+      "jobs": 22
+    },
+    {
+      "host": "mesos-slave-07",
+      "problem_lines": 348,
+      "jobs": 17
+    },
+    {
+      "host": "mesos-slave-08",
+      "problem_lines": 347,
+      "jobs": 21
+    }
+  ],
+  "bad_days": [
+    {
+      "day": "2017-03-14",
+      "jobs": 17,
+      "failed": 11
+    },
+    {
+      "day": "2017-03-29",
+      "jobs": 10,
+      "failed": 8
+    },
+    {
+      "day": "2017-03-28",
+      "jobs": 7,
+      "failed": 7
+    },
+    {
+      "day": "2017-04-13",
+      "jobs": 7,
+      "failed": 7
+    },
+    {
+      "day": "2017-03-23",
+      "jobs": 5,
+      "failed": 5
+    }
+  ],
+  "bad_days_share": 0.655,
+  "first5": [
+    {
+      "spark_status": "FAILED",
+      "jobs": 58,
+      "share_noisy": 0.1896551724137931
+    },
+    {
+      "spark_status": "SUCCEEDED",
+      "jobs": 119,
+      "share_noisy": 0.5294117647058824
+    }
+  ]
+}

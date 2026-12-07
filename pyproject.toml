@@ -13,6 +13,7 @@ dependencies = [
     "lightgbm>=4.7.0",
     "litellm>=1.112.2",
     "networkx>=3.6.1",
+    "nltk>=3.10.4",
     "numpy>=2.4.6",
     "orjson>=3.13.0",
     "plotly>=7.2.0",

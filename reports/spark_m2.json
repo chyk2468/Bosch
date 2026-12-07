@@ -1,0 +1,49 @@
+{
+ "params": {
+  "error_spike_threshold": 3,
+  "volume_z": 4,
+  "new_templates": 1,
+  "latency_z": 3,
+  "low_memory": "< 1 MB free when job normally has > 100 MB",
+  "iforest_contamination": 0.02
+ },
+ "minutes": 5195,
+ "anomalous_minutes": 969,
+ "episodes": 463,
+ "by_severity": {
+  "low": 228,
+  "medium": 126,
+  "high": 109
+ },
+ "by_detector": {
+  "error_spike": 585,
+  "volume_jump": 160,
+  "new_messages": 238,
+  "slow_tasks": 1,
+  "low_memory": 144,
+  "ml_outlier": 104
+ },
+ "jobs": 194,
+ "failed_jobs": 58,
+ "failed_with_no_problem_line_before_failure": 18,
+ "ours": {
+  "failed_caught_before_failure": 39,
+  "recall": 0.672,
+  "median_lead_min": 8.0,
+  "mean_lead_min": 19.3,
+  "clean_succeeded_jobs": 96,
+  "clean_jobs_with_alarm": 1
+ },
+ "baseline_any_error_line": {
+  "failed_caught": 58,
+  "clean_jobs_with_alarm": 96
+ },
+ "first_sign_counts": {
+  "job_aborted": 1,
+  "executor_lost": 9,
+  "connection_problem": 14,
+  "out_of_memory": 8,
+  "task_failed": 4,
+  "shuffle_fetch_failed": 3
+ }
+}
