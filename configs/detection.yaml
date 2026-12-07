@@ -1,0 +1,20 @@
+window_size: 5m
+min_log_lines: 20          # below this a window is suppressed_low_volume
+baseline:
+  mode: seasonal           # seasonal (hour-of-day) | trailing (previous 12 windows)
+  trailing_windows: 12
+floors:                    # MAD floors stop MAD=0 blow-ups; tune per dataset
+  error_rate: 0.005
+  log_count: 5
+detectors: [seasonal_z, poisson_tail, cusum, new_template]   # IsolationForest cut for Day 1
+cusum: {k: 0.5, h: 5.0}
+new_template: {min_hits: 3}
+fusion:
+  two_detector_score: 0.98
+  single_detector_score: 0.999
+  max_gap_windows: 1
+  min_episode_windows: 2
+severity: {high: 0.9, medium: 0.7}
+agent:
+  top_episodes: 10
+  max_steps: 8

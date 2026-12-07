@@ -1,0 +1,25 @@
+# One entry per log source. Only the adapter changes per format.
+sources:
+  bgl:
+    glob: data/raw/bgl/BGL.log
+    adapter: bgl
+    tz: UTC            # field 2 is a Unix epoch, so it is already UTC
+    # BGL field 8 (component) becomes the service; unknown components keep their own name
+    service_map:
+      KERNEL: KERNEL
+      APP: APP
+      MMCS: MMCS
+      DISCOVERY: DISCOVERY
+      HARDWARE: HARDWARE
+      MONITOR: MONITOR
+      LINKCARD: LINKCARD
+      BGLMASTER: BGLMASTER
+      CMCS: CMCS
+      SERV_NET: SERV_NET
+    level_map:
+      INFO: INFO
+      WARNING: WARN
+      SEVERE: ERROR
+      ERROR: ERROR
+      FATAL: FATAL
+      FAILURE: FATAL

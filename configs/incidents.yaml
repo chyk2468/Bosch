@@ -1,0 +1,11 @@
+# Fill from BGL labels (run scripts/find_incidents.sql), NOT from memory.
+# Pick 1-3 large alert episodes with at least 7 clean days before them.
+baseline:
+  train_end: "TODO"   # UTC timestamp before the first chosen incident
+incidents: []
+#  - id: INC-001
+#    start: "<UTC start>"
+#    end: "<UTC end>"
+#    services: ["KERNEL", "APP"]
+#    scenario: error_rate_rise   # error_rate_rise | resource_rise | cascading_errors | latency_spike
+#    source: "BGL label column"
