@@ -71,7 +71,7 @@ def fixed_intro(f: dict) -> str:
 def ai_intro(f: dict) -> tuple[str, str]:
     if not has_key():
         return fixed_intro(f), "fixed text (no AI key)"
-    slim = {k: f[k] for k in f if k not in ("findings",)}
+    slim = {k: f[k] for k in ("log_lines", "services", "templates", "first_ts", "last_ts")}
     h, mdl = f["validation"]["held_out"], f["validation"].get("model", {})
     keep = ("failures", "caught", "recall", "false_alarms_per_day")
     slim["validation"] = {"test_months_never_seen_by_model": h["period"][:10] + " to " + h["period"][-32:-22],
@@ -98,6 +98,7 @@ def ai_intro(f: dict) -> tuple[str, str]:
     allowed = set(re.findall(r"\d+(?:\.\d+)?", json.dumps(slim, default=str).replace(",", "")))
     allowed |= {str(int(round(x * 100))) for x in (h["ours"]["recall"], h["spotters_alone"]["recall"],
                                                     h["static_rule"]["recall"])} | {"100", "1", "2", "3", "4", "5", "6"}
+    allowed |= {f"{x * 100:.1f}" for x in (h["ours"]["recall"], h["spotters_alone"]["recall"], h["static_rule"]["recall"])}
     used = set(re.findall(r"\d+(?:\.\d+)?", text.replace(",", "")))
     bad = used - allowed
     if bad:
@@ -151,7 +152,8 @@ _Generated {datetime.now(timezone.utc):%d %b %Y %H:%M} UTC. All numbers come fro
 - **What it learned from:** {_n(mdl.get('windows', 0))} flagged windows from 11 Jun to 31 Aug 2005 ({_n(mdl.get('real_windows', 0))} real),
   {mdl.get('features', 0)} inputs ({mdl.get('message_types', 0)} message types, seriousness levels, counts, spotter scores).
 - **What matters most to it:** {reasons}.
-- **Fair test:** it never saw September–January. There it ranks real above harmless {mdl.get('held_out_auc')} of the time (AUC; 0.5 = coin flip).
+- **Fair test:** it never saw September–January. There it ranks a real alarm above a harmless one {mdl.get('held_out_auc', 0):.0%} of the time
+  (AUC {mdl.get('held_out_auc')}; 50% = coin flip).
   Model settings and the {mdl.get('threshold', 0.5):.0%} cut-off were chosen on August only.
 - **Why not simply "how unusual are the messages"?** We tried: it could not tell real from harmless bursts (coin flip).
   *Which* messages appear matters, and that has to be learned from past failures.
