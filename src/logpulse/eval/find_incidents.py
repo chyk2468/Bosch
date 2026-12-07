@@ -28,7 +28,9 @@ def main() -> None:
     con = connect()
     span = con.execute("SELECT min(ts), max(ts), count(*), count(label) FROM v_events").fetchone()
     print(f"events {span[2]:,} from {span[0]} to {span[1]}; alert lines {span[3]:,}")
-    print(con.execute(SQL).pl())
+    import pandas as pd
+    pd.set_option("display.width", 250, "display.max_columns", 20, "display.max_colwidth", 60)
+    print(con.execute(SQL).df())
 
 
 if __name__ == "__main__":

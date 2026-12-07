@@ -18,6 +18,7 @@ VIEWS = {
 def connect(read_only: bool = False) -> duckdb.DuckDBPyConnection:
     """In-memory connection with every view whose files exist. read_only is accepted for the Day 2 contract."""
     con = duckdb.connect()
+    con.execute("SET TimeZone = 'UTC'")  # invariant 1: everything is UTC
     for name, sql in VIEWS.items():
         try:
             con.execute(f"CREATE OR REPLACE VIEW {name} AS {sql}")

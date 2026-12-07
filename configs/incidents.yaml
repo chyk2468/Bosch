@@ -1,11 +1,27 @@
-# Fill from BGL labels (run scripts/find_incidents.sql), NOT from memory.
-# Pick 1-3 large alert episodes with at least 7 clean days before them.
+# Chosen from BGL labels with `uv run python -m logpulse.eval.find_incidents` (alert lines grouped by a 30-min gap).
+# BGL has small alert bursts almost every day, so no period is fully clean; June 3-10 is the quietest
+# stretch before the first large incident and is used as the "normal" baseline.
 baseline:
-  train_end: "TODO"   # UTC timestamp before the first chosen incident
-incidents: []
-#  - id: INC-001
-#    start: "<UTC start>"
-#    end: "<UTC end>"
-#    services: ["KERNEL", "APP"]
-#    scenario: error_rate_rise   # error_rate_rise | resource_rise | cascading_errors | latency_spike
-#    source: "BGL label column"
+  train_end: "2005-06-11T00:00:00Z"
+incidents:
+  - id: INC-001
+    start: "2005-06-12T00:17:44Z"
+    end: "2005-06-12T06:39:32Z"
+    services: ["KERNEL"]
+    scenario: error_rate_rise
+    alert_type: KERNDTLB          # 152,183 alert lines in ~6 h; day before had only 99 log lines
+    source: "BGL label column"
+  - id: INC-002
+    start: "2005-06-14T16:05:23Z"
+    end: "2005-06-14T17:17:29Z"
+    services: ["KERNEL"]
+    scenario: error_rate_rise
+    alert_type: KERNSTOR          # 47,104 alert lines in 72 min
+    source: "BGL label column"
+  - id: INC-003
+    start: "2005-09-01T04:02:15Z"
+    end: "2005-09-01T07:09:36Z"
+    services: ["BGLMASTER", "KERNEL"]
+    scenario: cascading_errors
+    alert_type: KERNMNTF          # 3,129 alert lines over 3 h, two services: Day 2 correlation case
+    source: "BGL label column"

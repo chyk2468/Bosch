@@ -45,7 +45,8 @@ def read(path: str | Path, service_map: dict[str, str], level_map: dict[str, str
             source=pl.lit("bgl"),
             host=pl.col("node").str.extract(r"^(R\d\d)"),
             component=pl.col("node"),
-            service=pl.col("component_raw").replace_strict(service_map, default=pl.col("component_raw")),
+            # malformed lines (missing component) land in OTHER instead of creating junk services
+            service=pl.col("component_raw").replace_strict(service_map, default="OTHER"),
             level=level,
             label=pl.when(pl.col("label") == "-").then(None).otherwise(pl.col("label")),
             message=pl.col("message").fill_null("").str.slice(0, 2000),

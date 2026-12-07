@@ -8,6 +8,7 @@ import plotly.express as px
 import streamlit as st
 
 st.set_page_config(page_title="LogPulse", layout="wide")
+duckdb.sql("SET TimeZone = 'UTC'")
 ROOT = Path(__file__).resolve().parents[1]
 REAL = ROOT / "data/silver/events"
 EVENTS = (f"read_parquet('{(REAL / '*/*/*.parquet').as_posix()}', hive_partitioning=true)"
