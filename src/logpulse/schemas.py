@@ -92,7 +92,7 @@ class Anomaly(BaseModel):  # data/gold/anomalies.parquet, one row per EPISODE
     persistence_windows: int
     score: float = Field(ge=0, le=1)  # fused score
     severity: Literal["low", "medium", "high"]  # Day 1 heuristic; Day 2 risk overrides
-    status: Literal["active", "suppressed_periodic", "suppressed_low_volume"]
+    status: Literal["active", "suppressed_periodic", "suppressed_low_volume", "suppressed_model"]
     metric: str  # column it fired on, e.g. error_rate
     observed: float
     expected: float  # seasonal baseline value
@@ -102,13 +102,14 @@ class Anomaly(BaseModel):  # data/gold/anomalies.parquet, one row per EPISODE
     top_templates: list[TemplateCount] = []
     co_anomalous_services: list[str] = []  # naive +-2 windows; Day 2 replaces with the graph
     evidence_ids: list[str]
+    p_real: float | None = Field(default=None, ge=0, le=1)  # ML judge: chance this is real trouble
     schema_version: str = SCHEMA_VERSION
 
 
 class Evidence(BaseModel):  # data/gold/evidence.parquet
     evidence_id: str  # ev_ + sha1(anomaly_id|kind|ts_start)[:10]
     anomaly_id: str
-    kind: Literal["log_snippet", "metric_delta", "new_template", "template_shift"]
+    kind: Literal["log_snippet", "metric_delta", "new_template", "template_shift", "model_judgement"]
     service: str
     ts_start: datetime
     ts_end: datetime

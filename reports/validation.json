@@ -3,6 +3,17 @@
   "days": 207.7,
   "real_failures": 177,
   "ours": {
+    "alarms": 857,
+    "failures": 177,
+    "caught": 177,
+    "recall": 1.0,
+    "warned_early": 166,
+    "median_lead_min": 3.2,
+    "false_alarms": 177,
+    "false_alarms_per_day": 0.85,
+    "precision": 0.793
+  },
+  "spotters_alone": {
     "alarms": 464,
     "failures": 177,
     "caught": 108,
@@ -24,7 +35,92 @@
     "false_alarms_per_day": 1.48,
     "precision": 0.705
   },
+  "held_out": {
+    "period": "2005-09-01 00:00:00+00:00 \u2192 2006-01-04 16:00:05.233639+00:00",
+    "days": 125.7,
+    "real_failures": 115,
+    "ours": {
+      "alarms": 546,
+      "failures": 115,
+      "caught": 115,
+      "recall": 1.0,
+      "warned_early": 105,
+      "median_lead_min": 3.2,
+      "false_alarms": 130,
+      "false_alarms_per_day": 1.03,
+      "precision": 0.762
+    },
+    "spotters_alone": {
+      "alarms": 291,
+      "failures": 115,
+      "caught": 66,
+      "recall": 0.574,
+      "warned_early": 55,
+      "median_lead_min": 4.1,
+      "false_alarms": 117,
+      "false_alarms_per_day": 0.93,
+      "precision": 0.598
+    },
+    "static_rule": {
+      "alarms": 623,
+      "failures": 115,
+      "caught": 115,
+      "recall": 1.0,
+      "warned_early": 106,
+      "median_lead_min": 3.0,
+      "false_alarms": 175,
+      "false_alarms_per_day": 1.39,
+      "precision": 0.719
+    }
+  },
+  "model": {
+    "name": "LightGBM trouble judge",
+    "trained_from": "2005-06-11 00:00:00+00:00",
+    "trained_until": "2005-09-01 00:00:00+00:00",
+    "windows": 1489,
+    "real_windows": 695,
+    "features": 205,
+    "message_types": 179,
+    "top_features": [
+      {
+        "feature": "FATAL lines",
+        "share": 0.371
+      },
+      {
+        "feature": "INFO lines",
+        "share": 0.114
+      },
+      {
+        "feature": "part is APP",
+        "share": 0.089
+      },
+      {
+        "feature": "unusual number of messages",
+        "share": 0.057
+      },
+      {
+        "feature": "number of messages",
+        "share": 0.052
+      },
+      {
+        "feature": "kinds of message",
+        "share": 0.036
+      },
+      {
+        "feature": "error rate far from normal",
+        "share": 0.025
+      },
+      {
+        "feature": "part is KERNEL",
+        "share": 0.025
+      }
+    ],
+    "threshold": 0.5,
+    "held_out_windows": 1628,
+    "held_out_auc": 0.786
+  },
   "suppressed_periodic": 48,
+  "suppressed_model": 158,
   "incidents": [
     {
       "id": "INC-001",
@@ -77,16 +173,16 @@
         "KERNEL"
       ],
       "caught": true,
-      "first_alarm": "2005-09-01 05:25:00+00:00",
-      "lead_time_min": -82.8,
+      "first_alarm": "2005-09-01 04:25:00+00:00",
+      "lead_time_min": -22.8,
       "first_signal_by_type": [
         {
           "signal_type": "error_spike",
           "service": "KERNEL",
-          "start": "2005-09-01 05:25:00+00:00",
+          "start": "2005-09-01 04:25:00+00:00",
           "severity": "high",
-          "anomaly_id": "89071051934d",
-          "minutes_before_start": -82.8
+          "anomaly_id": "b1452643a77c",
+          "minutes_before_start": -22.8
         }
       ]
     }

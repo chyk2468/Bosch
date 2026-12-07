@@ -43,7 +43,8 @@ def to_json_truncated(obj, max_chars: int = MAX_CHARS) -> str:
 
 # ------------------------------------------------------------------ tools
 ANOM_COLS = ("anomaly_id, service, signal_type, detectors, start, \"end\", peak_ts, persistence_windows, "
-             "round(score, 3) AS score, severity, status, metric, observed, expected, delta_pct, co_anomalous_services")
+             "round(score, 3) AS score, round(p_real, 3) AS p_real, severity, status, metric, observed, expected, "
+             "delta_pct, co_anomalous_services")
 
 
 def list_anomalies(start: str | None = None, end: str | None = None, service: str | None = None,
@@ -129,7 +130,8 @@ TOOL_SCHEMAS = [
     _fn("list_anomalies", "List active anomaly episodes (no evidence text), highest score first.",
         {"start": S, "end": S, "service": S, "min_score": N, "limit": N}, []),
     _fn("get_anomaly", "One episode incl. top message templates and its evidence ids.", {"anomaly_id": S}, ["anomaly_id"]),
-    _fn("get_evidence", "Evidence rows (ids start with ev_) for an episode: metric deltas, log snippets, new templates.",
+    _fn("get_evidence", "Evidence rows (ids start with ev_) for an episode: metric deltas, log snippets, new templates, "
+        "and the ML model's judgement (chance of real trouble + main reasons).",
         {"anomaly_id": S, "limit": N}, ["anomaly_id"]),
     _fn("metric_series", "Up to 60 points of a 5-minute metric for a service, plus its baseline median. "
         "metric: error_rate | error_count | log_count | warn_count | unique_templates | new_template_count.",

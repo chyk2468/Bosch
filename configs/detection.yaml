@@ -1,6 +1,6 @@
 window_size: 5m
-# careful   = needs 2+ windows: 61% of failures caught, 0.93 false alarms/day (static rule: 100%, 1.48/day)
-# catch_all = one-window bursts count too: 100% caught, 1.79 false alarms/day
+# Without the judge: careful = needs 2+ windows (61% caught, 0.93 false alarms/day); catch_all = one-window
+# bursts count too (100%, 1.79/day). With the judge enabled, the model decides instead of the window count.
 sensitivity: careful
 min_log_lines: 20          # below this a window is suppressed_low_volume
 baseline:
@@ -9,7 +9,7 @@ baseline:
 floors:                    # MAD floors stop MAD=0 blow-ups; tune per dataset
   error_rate: 0.005
   log_count: 5
-detectors: [seasonal_z, poisson_tail, cusum, new_template]   # IsolationForest cut for Day 1
+detectors: [seasonal_z, poisson_tail, cusum, new_template]
 cusum: {k: 0.5, h: 5.0}
 new_template: {min_hits: 3}
 fusion:
@@ -21,3 +21,8 @@ severity: {high: 0.9, medium: 0.7}
 agent:
   top_episodes: 10
   max_steps: 8
+judge:                     # ML model (LightGBM) that decides if a flagged burst is real trouble: detect/judge.py
+  enabled: true
+  train_until: "2005-09-01T00:00:00Z"   # learns only from failures before this; Sep-Jan is the fair test
+  threshold: 0.5           # chance of real trouble needed to raise the alarm
+  min_template_windows: 3  # a message type becomes a model input if seen in >= 3 training windows

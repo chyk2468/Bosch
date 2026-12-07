@@ -47,6 +47,11 @@ sc = sc.drop(columns="static").merge(
     wm.assign(static=wm.error_count > wm.p99)[["window_start", "service", "static"]],
     on=["window_start", "service"], how="left").fillna({"static": False})
 si = q(need[2])
+THRESH = float(yaml.safe_load((ROOT / "configs/detection.yaml").read_text()).get("judge", {}).get("threshold", 0.5))
+AN = G / "anomalies.parquet"
+alarms = duckdb.sql(f"""SELECT service, start FROM '{AN.as_posix()}' WHERE status = 'active'
+                        AND severity IN ('high', 'medium') AND service IN ({svc_list})
+                        AND start BETWEEN '{t0}' AND '{t_end}' ORDER BY start""").df() if AN.exists() else pd.DataFrame()
 
 # ---- first sign of each kind (score threshold = the same 0.98 the alarm uses; silence is weaker, 0.9)
 KINDS = [("s_new_template", 0.5, "🆕 New message type appeared"),
@@ -54,14 +59,19 @@ KINDS = [("s_new_template", 0.5, "🆕 New message type appeared"),
          ("s_seasonal_z", 0.98, "⚠️ Error rate far from normal"),
          ("s_poisson_tail", 0.98, "💥 Burst of rare errors"),
          ("s_cusum", 0.98, "🐢 Slow, steady creep in errors"),
-         ("flag", 0.5, "🚨 OUR ALARM (2 signs agree)"),
+         ("p_real", THRESH, "🤖 ML model: real trouble"),
          ("static", 0.5, "📏 Simple rule alarm (for comparison)")]
 rows = []
 for col, thr, label in KINDS:
+    if col not in sc:
+        continue
     hit = sc[sc[col].astype(float) >= thr].sort_values("window_start")
     rows.append((label, hit.window_start.iloc[0] if len(hit) else None, hit.service.iloc[0] if len(hit) else "—"))
 quiet = si[si.s_silence >= 0.9].sort_values("window_start")
 rows.insert(0, ("🤫 System went unusually quiet (weak sign)", quiet.window_start.iloc[0] if len(quiet) else None, "SYSTEM"))
+# our alarm = the first active episode (spotters flagged it AND the ML model judged it real trouble)
+rows.insert(len(rows) - 1, ("🚨 OUR ALARM (spotters + ML model)", alarms.start.iloc[0] if len(alarms) else None,
+                            alarms.service.iloc[0] if len(alarms) else "—"))
 
 
 def lead(t):
@@ -75,7 +85,7 @@ def lead(t):
 
 tbl = pd.DataFrame([{"Warning sign": l, "Part": s, "First seen (UTC)": (f"{t:%d %b %H:%M}" if t is not None else "—"),
                      "Compared with failure start": lead(t)} for l, t, s in rows])
-seen = [r for r in rows if r[1] is not None and "ALARM" not in r[0] and "Simple" not in r[0]]
+seen = [r for r in rows if r[1] is not None and not any(w in r[0] for w in ("ALARM", "Simple", "ML model"))]
 first = min(seen, key=lambda r: r[1]) if seen else None
 ours = next(r for r in rows if "OUR ALARM" in r[0])
 
@@ -83,7 +93,7 @@ k1, k2, k3 = st.columns(3)
 k1.metric("Earliest sign", lead(first[1]) if first else "none", first[0].split(" ", 1)[1] if first else "",
           delta_color="off")
 k2.metric("Our alarm", lead(ours[1]))
-k3.metric("Signs seen", f"{len(seen)} of {len(rows) - 2}")
+k3.metric("Signs seen", f"{len(seen)} of {sum(not any(w in r[0] for w in ('ALARM', 'Simple', 'ML model')) for r in rows)}")
 
 # ---- chart: errors, messages, system quiet, with the first-sign markers
 fig = make_subplots(rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.04,

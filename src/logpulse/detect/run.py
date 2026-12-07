@@ -10,6 +10,10 @@ Detectors (each turned into a 0-1 score by its percentile over the baseline peri
 
 A window is flagged when >= 2 detectors score >= 0.98, or one scores >= 0.999, or a new template appears.
 Flagged windows are merged per service into episodes (gap of 1 window allowed).
+ML trouble judge (detect/judge.py, LightGBM trained only on Jun 11 - Aug 31 failures) then gives every flagged
+window a chance of being real trouble (p_real). An episode raises the alarm if p_real >= judge.threshold, even
+a one-window burst; an episode the window-count rule would have kept but the model doubts becomes
+suppressed_model (visible, no alarm). With judge.enabled false, the old window-count rule decides.
 Windows a static p99 threshold on raw error_count would flag but we do not are kept as
 suppressed_periodic episodes: the false-positive story for the demo.
 
@@ -27,6 +31,7 @@ import pandas as pd
 import yaml
 from scipy.stats import poisson
 
+from logpulse.detect import judge
 from logpulse.detect.evidence import build_evidence
 from logpulse.schemas import SCHEMA_VERSION
 from logpulse.store.db import connect
@@ -146,7 +151,7 @@ def merge_runs(df: pd.DataFrame, flag_col: str, gap_windows: int) -> pd.DataFram
     return f
 
 
-def episode_rows(f: pd.DataFrame, dets: list[str], status_fn) -> list[dict]:
+def episode_rows(f: pd.DataFrame, dets: list[str], status_fn, judged: bool = False) -> list[dict]:
     rows = []
     fu = DET["fusion"]
     for _, g in f.groupby("ep"):
@@ -161,7 +166,11 @@ def episode_rows(f: pd.DataFrame, dets: list[str], status_fn) -> list[dict]:
             sum(maxes.get(d, 0) >= fu["two_detector_score"] for d in ERROR_DETS + ["volume_z"]) >= 2
         # persistence rule, except short bursts that >= 2 detectors agree on (BGL failures often
         # fit inside one 5-minute window); a lone extreme detector still needs 2 windows
-        if len(g) < fu["min_episode_windows"] and not (has_new or strong):
+        old_keep = len(g) >= fu["min_episode_windows"] or has_new or strong
+        # ML judge: a short burst is kept when the model says real trouble; one the rule above kept but the
+        # model doubts stays visible as suppressed_model
+        p = float(g["p_real"].max()) if judged and "p_real" in g and g["p_real"].notna().any() else None
+        if not old_keep and (p is None or p < judge.THRESHOLD):
             continue
         top = sorted(maxes.values(), reverse=True)
         score = round(min(1.0, 0.6 * top[0] + 0.4 * float(np.mean(top[:2]))), 4)
@@ -190,15 +199,18 @@ def episode_rows(f: pd.DataFrame, dets: list[str], status_fn) -> list[dict]:
             sev = "low"
         start = g.window_start.min()
         aid = h(f"{svc}|{signal}|{start.isoformat()}", 12)
+        status = status_fn(g)
+        if p is not None and p < judge.THRESHOLD and status == "active":
+            status = "suppressed_model"
         rows.append(dict(
             anomaly_id=aid, service=svc, signal_type=signal, detectors=fired or [lead],
             start=start, end=g.window_start.max() + WIN, peak_ts=peak.window_start, window_size="5m",
-            persistence_windows=int(len(g)), score=score, severity=sev, status=status_fn(g),
+            persistence_windows=int(len(g)), score=score, severity=sev, status=status,
             metric=metric, observed=observed, expected=expected,
             delta_pct=round((observed - expected) / max(abs(expected), 1e-9) * 100, 1) if expected else 0.0,
             robust_z=float(np.nan_to_num(peak.get("z_err", peak.get("z_quiet", np.nan)), nan=0.0)) or None,
             slope_per_hour=None, top_templates=[], co_anomalous_services=[], evidence_ids=[],
-            schema_version=SCHEMA_VERSION))
+            p_real=None if p is None else round(p, 4), schema_version=SCHEMA_VERSION))
     return rows
 
 
@@ -215,12 +227,18 @@ def detect(as_of: datetime | None = None, window_size: str = "5m", write: bool =
     wm["flag"] = (votes >= 2) | (s.max(axis=1) >= fu["single_detector_score"]) | (wm.s_new_template > 0)
     wm = wm[wm.window_start >= TRAIN_END].copy()  # only report after the baseline period
     min_lines = DET["min_log_lines"]
+    jud = None
+    if DET.get("judge", {}).get("enabled"):
+        jud = judge.get(con, wm, as_of)  # saved model; retrained in memory if as_of is before its cutoff
+        wm["p_real"] = np.nan
+        fl = wm.flag.to_numpy()
+        wm.loc[fl, "p_real"] = judge.score(con, jud, wm[fl])
 
     def status(g):
         err_only = (g.s_new_template == 0).all() and (g.s_volume_z < fu["two_detector_score"]).all()
         return "suppressed_low_volume" if err_only and (g.log_count < min_lines).all() else "active"
 
-    rows = episode_rows(merge_runs(wm, "flag", fu["max_gap_windows"]), dets, status)
+    rows = episode_rows(merge_runs(wm, "flag", fu["max_gap_windows"]), dets, status, judged=jud is not None)
 
     # system-wide silence (needs the baseline period too, so it reloads the plain counts)
     sysw = score_silence(load_counts(con, as_of))
@@ -242,12 +260,15 @@ def detect(as_of: datetime | None = None, window_size: str = "5m", write: bool =
     an = pd.DataFrame(rows)
     an = add_co_anomalous(an)
     ev, an = build_evidence(con, an, wm.attrs.get("new_templates", pd.DataFrame()), TRAIN_END)
+    if jud is not None:
+        ev, an = judge.add_evidence(an, ev, wm, jud)
     if write:
         Path("data/gold").mkdir(parents=True, exist_ok=True)
         an.to_parquet("data/gold/anomalies.parquet", index=False)
         ev.to_parquet("data/gold/evidence.parquet", index=False)
         wm[["window_start", "service", "s_seasonal_z", "s_poisson_tail", "s_cusum", "s_volume_z",
-            "s_new_template", "z_err", "z_vol", "flag", "static"]].to_parquet("data/gold/window_scores.parquet", index=False)
+            "s_new_template", "z_err", "z_vol", "flag", "static"] + (["p_real"] if "p_real" in wm else [])
+           ].to_parquet("data/gold/window_scores.parquet", index=False)
         sysw[["window_start", "vol6h", "med", "z_quiet", "s_silence"]].to_parquet("data/gold/silence.parquet", index=False)
     return an
 

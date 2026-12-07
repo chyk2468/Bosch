@@ -6,7 +6,9 @@ Real failures = labelled alert lines grouped by a 30-minute gap (>= MIN_ALERTS l
   false alarm  a high/medium active alarm with no labelled alert line from 30 min before it to 60 min after it
 Static rule    raw error_count above its baseline p99 for that service (no hour-of-day, no voting).
 
-Labels are used ONLY here (never by the detector).
+Labels are used here and to train the ML trouble judge (detect/judge.py) on Jun 11 - Aug 31 only.
+held_out = the months after judge.train_until (Sep - Jan): the fair test, never seen in training.
+spotters_alone = the old window-count rule without the judge (rebuilt from the same episodes).
   uv run python -m logpulse.eval.validate
 """
 from __future__ import annotations
@@ -17,6 +19,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
+from logpulse.detect import judge
 from logpulse.store.db import connect
 
 INC = yaml.safe_load(Path("configs/incidents.yaml").read_text())
@@ -92,6 +95,24 @@ def incident_report(an: pd.DataFrame, con) -> list[dict]:
     return out
 
 
+def model_report(con) -> dict:
+    meta = judge.load()
+    if meta is None:
+        return {}
+    m = {k: meta.meta[k] for k in ("name", "trained_from", "trained_until", "windows", "real_windows",
+                                    "features", "message_types", "top_features")}
+    m["threshold"] = judge.THRESHOLD
+    ws = pd.read_parquet("data/gold/window_scores.parquet")
+    if "p_real" in ws:
+        from sklearn.metrics import roc_auc_score
+        t = ws.dropna(subset=["p_real"])
+        t = t[t.window_start >= judge.UNTIL]
+        y = judge.labels(con, t)
+        m["held_out_windows"] = int(len(t))
+        m["held_out_auc"] = round(float(roc_auc_score(y, t.p_real)), 3) if 0 < y.sum() < len(y) else None
+    return m
+
+
 def main() -> None:
     con = connect()
     an = pd.read_parquet("data/gold/anomalies.parquet")
@@ -99,12 +120,27 @@ def main() -> None:
     label_ts = con.execute("SELECT ts FROM v_events WHERE label IS NOT NULL").df().ts
     span = con.execute("SELECT max(ts) FROM v_events").fetchall()[0][0]
     days = (pd.Timestamp(span) - TRAIN_END).total_seconds() / 86400
-    ours = an[(an.status == "active") & an.severity.isin(["high", "medium"])]
+    hm = an.severity.isin(["high", "medium"])
+    ours = an[(an.status == "active") & hm]
+    new_t = an.detectors.apply(lambda d: "new_template" in list(d))
+    spot = an[an.status.isin(["active", "suppressed_model"]) & hm &
+              ((an.persistence_windows >= 2) | new_t | (an.service == "SYSTEM"))]
+    static = static_alarms(con)
+    cut = judge.UNTIL
+    hdays = (pd.Timestamp(span) - cut).total_seconds() / 86400
+    after = lambda d: d[d.start >= cut]
     report = dict(
         period=f"{TRAIN_END} → {span}", days=round(days, 1), real_failures=len(fails),
         ours=score(ours, fails, label_ts, days),
-        static_rule=score(static_alarms(con), fails, label_ts, days),
+        spotters_alone=score(spot, fails, label_ts, days),
+        static_rule=score(static, fails, label_ts, days),
+        held_out=dict(period=f"{cut} → {span}", days=round(hdays, 1), real_failures=len(after(fails)),
+                      ours=score(after(ours), after(fails), label_ts, hdays),
+                      spotters_alone=score(after(spot), after(fails), label_ts, hdays),
+                      static_rule=score(after(static), after(fails), label_ts, hdays)),
+        model=model_report(con),
         suppressed_periodic=int((an.status == "suppressed_periodic").sum()),
+        suppressed_model=int((an.status == "suppressed_model").sum()),
         incidents=incident_report(an, con))
     Path("reports").mkdir(exist_ok=True)
     Path("reports/validation.json").write_text(json.dumps(report, indent=2, default=str))

@@ -28,6 +28,8 @@ Rules:
 - Name the earliest signal and how many minutes it came before the peak, using the timestamps in the evidence.
 - Write for a non-expert: short, plain sentences.
 - Start with get_anomaly and get_evidence. Use at most 3 more tool calls, then call submit_finding.
+- p_real is an ML model's chance (0-1) that this is real trouble; its model_judgement evidence says why.
+  Mention it (as a percentage) in what_happened and cite that evidence id.
 - If the evidence is thin, say so in open_questions."""
 
 
